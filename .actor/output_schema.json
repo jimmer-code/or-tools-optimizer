@@ -1,0 +1,13 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "OR-Tools Optimizer Output",
+  "description": "Deterministic optimization result stored in the default dataset with solver status, objective value, runtime in milliseconds, and verified solution geometry/allocations/roster/routes.",
+  "properties": {
+    "results": {
+      "type": "string",
+      "title": "Optimization Result",
+      "description": "Default dataset containing the structured JSON result from the executed OR-Tools solver.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+[project]
+name = "or-tools-optimizer"
+version = "0.1.0"
+description = "Deterministic mathematical optimization Apify PPE Actor and Standby MCP Server powered by Google OR-Tools (3D Bin Packing, PO Split, Shift Rostering, CVRPTW)."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12"
+dependencies = [
+    "ortools>=9.11,<10",
+    "pydantic>=2.8,<3",
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.32,<1",
+    "apify>=2.0,<4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3,<9",
+    "httpx>=0.27,<1",
+    "pillow>=11,<12",
+]
+
+[project.scripts]
+or-tools-optimizer = "or_tools_optimizer.apify_main:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/or_tools_optimizer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-v"

@@ -1,0 +1,27 @@
+{
+  "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Minimal startup fee for launching a batch optimization run.",
+    "eventPriceUsd": 0.0001
+  },
+  "solve-bin-packing-3d": {
+    "eventTitle": "3D Bin / Carton Packing Solve",
+    "eventDescription": "Exact OR-Tools CP-SAT 3D carton and container packing with non-overlapping integer coordinates, rotations, and weight limits.",
+    "eventPriceUsd": 0.02
+  },
+  "solve-po-split": {
+    "eventTitle": "Multi-Supplier PO Split Solve",
+    "eventDescription": "OR-Tools CP-SAT multi-supplier purchase order optimization with MOQs, free-shipping thresholds, lead times, and customs parcel cap splitting.",
+    "eventPriceUsd": 0.015
+  },
+  "solve-shift-roster": {
+    "eventTitle": "Employee Shift Roster Solve",
+    "eventDescription": "OR-Tools CP-SAT multi-constraint shift rostering enforcing skill coverage, unavailability, max shifts, rest gaps, fairness, or wage cost.",
+    "eventPriceUsd": 0.02
+  },
+  "solve-vrp": {
+    "eventTitle": "CVRPTW Vehicle Routing Solve",
+    "eventDescription": "OR-Tools pywrapcp CVRPTW fleet routing with capacities, time windows, custom or Haversine road-factor matrices, and dropped-stop diagnostics.",
+    "eventPriceUsd": 0.02
+  }
+}

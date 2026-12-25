@@ -1,0 +1,11 @@
+.git
+.venv
+.pytest_cache
+storage
+apify_storage
+tests
+*.md
+!README.md
+__pycache__
+*.pyc
+.DS_Store

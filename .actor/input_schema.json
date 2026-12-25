@@ -1,0 +1,91 @@
+{
+  "title": "OR-Tools Optimizer Input",
+  "description": "Select an optimization solver (`bin_packing_3d`, `po_split`, `shift_roster`, or `vrp`) and pass its structured JSON payload. Defaults to a ready-to-run 3D Carton Packing scenario so a 1-click Start produces an optimal multi-SKU packing plan immediately.",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "operation": {
+      "title": "Optimization Solver",
+      "type": "string",
+      "description": "Which deterministic Google OR-Tools solver to execute.",
+      "editor": "select",
+      "enum": ["bin_packing_3d", "po_split", "shift_roster", "vrp"],
+      "enumTitles": [
+        "3D Bin / Carton Packing (CP-SAT, $0.02)",
+        "Multi-Supplier PO Split & Customs Cap (CP-SAT, $0.015)",
+        "Multi-Constraint Shift Rostering (CP-SAT, $0.02)",
+        "Vehicle Routing with Time Windows / CVRPTW ($0.02)"
+      ],
+      "default": "bin_packing_3d",
+      "prefill": "bin_packing_3d"
+    },
+    "payload": {
+      "title": "Solver Input Payload (JSON)",
+      "type": "object",
+      "description": "JSON input matching the selected solver schema. See README or GET / for examples of all 4 solvers.",
+      "editor": "json",
+      "prefill": {
+        "containers": [
+          {
+            "id": "carton-s",
+            "length": 30,
+            "width": 20,
+            "height": 15,
+            "max_weight": 8,
+            "cost": 2.4,
+            "max_count": 4
+          },
+          {
+            "id": "carton-m",
+            "length": 45,
+            "width": 30,
+            "height": 25,
+            "max_weight": 18,
+            "cost": 4.1,
+            "max_count": 4
+          },
+          {
+            "id": "carton-l",
+            "length": 60,
+            "width": 40,
+            "height": 35,
+            "max_weight": 30,
+            "cost": 6.8,
+            "max_count": 2
+          }
+        ],
+        "items": [
+          {
+            "sku": "ESPRESSO-CUP",
+            "length": 18,
+            "width": 14,
+            "height": 12,
+            "weight": 1.8,
+            "quantity": 3,
+            "allow_rotation": true
+          },
+          {
+            "sku": "GLASS-CARAFE",
+            "length": 24,
+            "width": 16,
+            "height": 18,
+            "weight": 2.6,
+            "quantity": 2,
+            "allow_rotation": true
+          },
+          {
+            "sku": "FILTER-PACK",
+            "length": 15,
+            "width": 12,
+            "height": 8,
+            "weight": 0.9,
+            "quantity": 4,
+            "allow_rotation": true
+          }
+        ],
+        "time_limit_seconds": 5.0
+      }
+    }
+  },
+  "required": ["operation", "payload"]
+}

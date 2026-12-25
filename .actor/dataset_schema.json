@@ -1,0 +1,30 @@
+{
+  "actorSpecification": 1,
+  "fields": {},
+  "views": {
+    "overview": {
+      "title": "Optimization Run Summary",
+      "transformation": {
+        "fields": [
+          "operation",
+          "status",
+          "objective_value",
+          "solve_time_ms",
+          "event",
+          "chargedCount"
+        ]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "operation": { "label": "Solver", "format": "text" },
+          "status": { "label": "Status", "format": "text" },
+          "objective_value": { "label": "Objective", "format": "number" },
+          "solve_time_ms": { "label": "Solve Time (ms)", "format": "number" },
+          "event": { "label": "PPE Event", "format": "text" },
+          "chargedCount": { "label": "Charged", "format": "number" }
+        }
+      }
+    }
+  }
+}

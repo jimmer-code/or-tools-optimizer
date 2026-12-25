@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.jimmer-code/or-tools-optimizer",
+  "title": "OR-Tools Optimizer",
+  "description": "Deterministic mathematical optimization MCP server powered by Google OR-Tools (3D Bin Packing, Multi-Supplier PO Split, Shift Rostering, CVRPTW).",
+  "websiteUrl": "https://apify.com/jimmer_intel/or-tools-optimizer",
+  "repository": {
+    "url": "https://github.com/jimmer-code/or-tools-optimizer",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://jimmer-intel--or-tools-optimizer.apify.actor/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer Apify API token (Pay-Per-Event via https://apify.com/jimmer_intel/or-tools-optimizer)",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

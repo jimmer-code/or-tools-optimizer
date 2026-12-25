@@ -1,0 +1,19 @@
+{
+  "actorSpecification": 1,
+  "name": "or-tools-optimizer",
+  "title": "OR-Tools Optimizer — 3D Packing, PO Split, Shifts & VRP MCP",
+  "description": "Deterministic mathematical optimization Apify Pay-Per-Event (PPE) Actor and Standby Streamable HTTP MCP Server powered by Google OR-Tools (Apache 2.0). Solves 3D Bin Packing, Multi-Supplier PO Split with customs parcel caps, Employee Shift Rostering, and CVRPTW vehicle routing with provable constraints — zero scraping, zero proxies, zero LLM arithmetic hallucinations.",
+  "version": "0.1",
+  "buildTag": "latest",
+  "usesStandbyMode": true,
+  "input": "./input_schema.json",
+  "output": "./output_schema.json",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  },
+  "dockerfile": "../Dockerfile",
+  "defaultRunOptions": {
+    "memoryMbytes": 1024,
+    "timeoutSecs": 300
+  }
+}
