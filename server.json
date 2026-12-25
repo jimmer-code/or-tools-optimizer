@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.jimmer-code/or-tools-optimizer",
   "title": "OR-Tools Optimizer",
-  "description": "Deterministic mathematical optimization MCP server powered by Google OR-Tools (3D Bin Packing, Multi-Supplier PO Split, Shift Rostering, CVRPTW).",
+  "description": "Google OR-Tools MCP: 3D Bin Packing, PO Split, Shift Rostering & CVRPTW optimization.",
   "websiteUrl": "https://apify.com/jimmer_intel/or-tools-optimizer",
   "repository": {
     "url": "https://github.com/jimmer-code/or-tools-optimizer",
