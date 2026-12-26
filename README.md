@@ -160,6 +160,22 @@ Apify Store automatically applies plan-level discounts (**Bronze -10%**, **Silve
 - `POST /v1/solve/<bin-packing-3d|po-split|shift-roster|vrp>` — Direct REST JSON solver endpoints
 - `GET /healthz` & `GET /llms.txt` — Liveness probe and agent discovery spec
 
+### Try & Inspect on Glama
+
+[![OR-Tools Optimizer MCP server](https://glama.ai/mcp/servers/jimmer-code/or-tools-optimizer/badges/score.svg)](https://glama.ai/mcp/servers/jimmer-code/or-tools-optimizer)
+
+Explore the server on [Glama MCP](https://glama.ai/mcp/servers/jimmer-code/or-tools-optimizer) to browse its tool schemas, check its quality score, or test calls interactively with [MCP Inspector](https://glama.ai/mcp/inspector).
+
+---
+
+## Related AI Agent & MCP Tools
+
+| Product | What It Solves | Live Links |
+| :--- | :--- | :--- |
+| **Brazil Trade Intel** | 2026 Brazil cross-border landed cost (Lei 15.502 Remessa Conforme vs. formal import), 27-UF ICMS/DIFAL, marketplace fee cliffs, CEP routing, MDIC Comex Stat & ANVISA checks | [Web & Docs](https://br.acity.me) · [Glama Router](https://glama.ai/router/sellers/brazil-trade-intel) · [Apify](https://apify.com/jimmer_intel/brazil-trade-intel) · [GitHub](https://github.com/jimmer-code/brazil-trade-intel) |
+| **Global Macro Brief Intel** | 4×/day structured global macro & geopolitics briefs, 28 IMF PortWatch maritime chokepoints, live economic/earnings calendars & market pulse | [Apify](https://apify.com/jimmer_intel/global-macro-brief-intel) · [Glama Connector](https://glama.ai/mcp/connectors/io.github.jimmer-code/world-intel-actor) · [GitHub](https://github.com/jimmer-code/world-intel-actor) |
+| **OR-Tools Optimizer** *(this project)* | Deterministic Google OR-Tools solvers (CP-SAT & RoutingModel) for 3D Bin Packing, multi-supplier PO split, shift rostering & CVRPTW vehicle routing | [Apify](https://apify.com/jimmer_intel/or-tools-optimizer) · [Glama MCP](https://glama.ai/mcp/servers/jimmer-code/or-tools-optimizer) · [GitHub](https://github.com/jimmer-code/or-tools-optimizer) |
+
 ---
 
 ## License
