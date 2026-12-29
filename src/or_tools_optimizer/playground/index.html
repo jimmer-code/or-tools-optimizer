@@ -62,9 +62,20 @@
     <aside aria-label="Solution">
       <div class="bar">
         <h2><i data-icon="chart"></i>Solution</h2>
-        <button class="outlined" id="raw" disabled><i data-icon="braces"></i>JSON</button>
+        <div class="actions">
+          <button class="outlined" id="csv" aria-label="Download CSV" disabled><i data-icon="download"></i>CSV</button>
+          <button class="outlined" id="raw" disabled><i data-icon="braces"></i>JSON</button>
+        </div>
       </div>
       <div class="status" role="status"></div>
+      <div id="comparison" hidden>
+        <div class="row">
+          <strong id="baseline-label"></strong>
+          <button id="baseline"></button>
+        </div>
+        <div id="changes" role="status"></div>
+      </div>
+      <p id="export-error" class="warning" role="alert" hidden></p>
       <div id="summary"></div>
     </aside>
   </main>

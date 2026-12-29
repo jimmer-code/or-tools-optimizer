@@ -2,6 +2,7 @@ import { $, icon, escape } from "./ui.js";
 import { presets } from "./presets.js";
 import { packingView } from "./packing.js";
 import { orderView, rosterView, routeView } from "./charts.js";
+import { snapshot, differences, planCSV } from "./plans.js";
 
 const views = { bin_packing_3d: packingView, po_split: orderView, shift_roster: rosterView, vrp: routeView };
 const editor = $("#request");
@@ -10,7 +11,8 @@ const workspace = $(".workspace");
 const dialog = $("dialog");
 const autoSolve = document.documentElement.dataset.autoSolve === "true";
 const drafts = new Map();
-let current, result, view, controller;
+const baselines = new Map();
+let current, result, view, controller, metrics;
 let examples = {};
 let snippetType = "cURL";
 
@@ -58,11 +60,61 @@ function showError(message = "") {
   if (message) expand(true);
 }
 
+function compare() {
+  const baseline = baselines.get(current);
+  const comparing = baseline && metrics && baseline !== metrics;
+  $("#comparison").hidden = !baseline && !metrics;
+  $("#baseline-label").textContent = comparing ? "Change vs baseline" : "Baseline pinned";
+  $("#baseline-label").hidden = !baseline;
+  $("#baseline").innerHTML = baseline ? icon("close") + "Clear" : icon("pin") + "Pin baseline";
+  $("#baseline").setAttribute("aria-label", baseline ? "Clear baseline" : "Pin baseline");
+  $("#changes").innerHTML = comparing ? differences(baseline, metrics).map(({ label, text, improvement }) => {
+    const tone = improvement > 0 ? "success" : improvement < 0 ? "fail" : "";
+    return `<div>${label}<strong class="${tone}">${text}</strong></div>`;
+  }).join("") : "";
+}
+
+$("#baseline").onclick = () => {
+  if (baselines.has(current)) baselines.delete(current);
+  else baselines.set(current, metrics);
+  compare();
+};
+
+function download(name, blob) {
+  $("#export-error").hidden = !!blob;
+  if (!blob) {
+    $("#export-error").textContent = "PNG export failed. Try again.";
+    return;
+  }
+  const link = document.createElement("a");
+  link.download = name;
+  link.href = URL.createObjectURL(blob);
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+
+function enableExports(input, data) {
+  $("#csv").disabled = false;
+  $("#csv").onclick = () => {
+    const { name, text } = planCSV(current, data, input);
+    download(name, new Blob([text], { type: "text/csv;charset=utf-8" }));
+  };
+  if (!view?.blueprint) return;
+  const name = current === "vrp" ? "vrp-routes.png" : "packing-plan.png";
+  $(".workspace .bar").insertAdjacentHTML("beforeend",
+    `<button id="png" class="outlined" aria-label="Download blueprint PNG">${icon("download")}PNG</button>`);
+  $("#png").onclick = () => view.blueprint().toBlob(blob => download(name, blob));
+}
+
 function clear(message) {
   controller?.abort();
   controller = null;
   view?.destroy?.();
-  view = result = null;
+  view = result = metrics = null;
+  compare();
+  $("#csv").disabled = true;
+  $("#csv").onclick = null;
+  $("#export-error").hidden = true;
   $("#summary").replaceChildren();
   $(".status").replaceChildren();
   $("#raw").disabled = true;
@@ -185,6 +237,11 @@ async function run() {
     if (feasible || data.selected_containers?.length) {
       workspace.replaceChildren();
       view = views[current](workspace, $("#details"), input, data);
+      if (feasible) {
+        metrics = snapshot(current, data);
+        compare();
+        enableExports(input, data);
+      }
     } else {
       workspace.innerHTML = `<div class="notice">${escape(data.message || data.status)}
         ${(data.unmet_requirements || []).map(item => `<p>${escape(item)}</p>`).join("")}</div>`;

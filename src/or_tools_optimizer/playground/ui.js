@@ -16,6 +16,8 @@ const paths = {
   chart: "M4 4v16h16M9 15v-4m5 4V5m5 10V9",
   close: "M6 6l12 12M18 6 6 18",
   copy: "M9 9h12v12H9zM5 15H3V3h12v2",
+  download: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
+  pin: "m15 3 6 6-3 1-5 5-1 5-8-8 5-1 5-5zM8 16l-5 5",
   check: "m5 12 4 4 10-10",
   shield: "m12 2 8 3v6q0 7-8 11-8-4-8-11V5Z M8.5 11.5l2.5 2.5 5-5",
   clock: "M21 12a9 9 0 1 0-18 0 9 9 0 1 0 18 0M12 7v5l3 2",
@@ -49,7 +51,7 @@ export function table(title, headers, body) {
     <tbody>${body}</tbody></table></div>`;
 }
 
-export function observeCanvas(canvas, paint) {
+export function observeCanvas(canvas, paint, describe) {
   const context = canvas.getContext("2d");
   function draw() {
     const { clientWidth: width, clientHeight: height } = canvas;
@@ -62,5 +64,69 @@ export function observeCanvas(canvas, paint) {
   const observer = new ResizeObserver(draw);
   observer.observe(canvas);
   draw();
-  return { draw, destroy: () => observer.disconnect() };
+  function blueprint() {
+    return renderBlueprint(canvas, paint, describe());
+  }
+  return { draw, blueprint, destroy: () => observer.disconnect() };
+}
+
+function renderBlueprint(canvas, paint, { title, subtitle, legend, data }) {
+  const sheet = document.createElement("canvas");
+  const ctx = sheet.getContext("2d");
+  const style = getComputedStyle(canvas);
+  const color = name => style.getPropertyValue("--" + name);
+  const { clientWidth: width, clientHeight: height } = canvas;
+  const scale = 960 / width;
+  const sceneHeight = Math.round(height * scale);
+  const header = 92;
+  const columns = Math.min(4, legend.length);
+  const rows = Math.ceil(legend.length / columns);
+  sheet.width = 1920;
+  sheet.height = 2 * (header + sceneHeight + 32 + rows * 28);
+  ctx.scale(2, 2);
+  ctx.fillStyle = color("paper");
+  ctx.fillRect(0, 0, 960, sheet.height / 2);
+  ctx.fillStyle = color("ink");
+  ctx.font = "600 23px system-ui";
+  ctx.fillText(title, 30, 39, 660);
+  ctx.fillStyle = color("muted");
+  ctx.font = "15px system-ui";
+  ctx.fillText(subtitle, 30, 67, 900);
+  const passed = data.verification.passed;
+  const status = data.status + (passed ? "  /  Verified" : "  /  Verification failed");
+  ctx.font = "600 14px system-ui";
+  const badgeWidth = ctx.measureText(status).width + 28;
+  ctx.fillStyle = color(passed ? "positive" : "soft");
+  ctx.beginPath();
+  ctx.roundRect(930 - badgeWidth, 16, badgeWidth, 32, 6);
+  ctx.fill();
+  ctx.fillStyle = color(passed ? "green" : "error");
+  ctx.fillText(status, 944 - badgeWidth, 37);
+
+  // Repaint in the live viewport's coordinates to preserve zoom, labels and framing.
+  ctx.save();
+  ctx.translate(0, header);
+  ctx.beginPath();
+  ctx.rect(0, 0, 960, sceneHeight);
+  ctx.clip();
+  ctx.fillStyle = color("surface");
+  ctx.fill();
+  ctx.fillStyle = color("grid");
+  for (let x = 8; x < 960; x += 16) {
+    for (let y = 8; y < sceneHeight; y += 16) ctx.fillRect(x, y, 1.5, 1.5);
+  }
+  ctx.scale(scale, scale);
+  paint(ctx, width, height, style);
+  ctx.restore();
+
+  ctx.font = "500 14px system-ui";
+  legend.forEach(([swatch, label], index) => {
+    const x = 30 + (index % columns) * 900 / columns;
+    const y = header + sceneHeight + 34 + Math.floor(index / columns) * 28;
+    ctx.fillStyle = swatch;
+    ctx.fillRect(x, y - 11, 12, 12);
+    ctx.fillStyle = color("ink");
+    ctx.fillText(label, x + 21, y, 900 / columns - 32);
+  });
+  return sheet;
 }

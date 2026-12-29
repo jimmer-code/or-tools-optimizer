@@ -166,6 +166,7 @@ kbd { margin-left: auto; font: 12px system-ui; opacity: .9; padding: 1px 5px; bo
 .notice { margin: auto; max-width: 42ch; padding: 24px; color: var(--muted); overflow-wrap: anywhere; }
 .workspace { background: var(--surface); }
 .workspace > .bar { background: var(--paper); }
+.workspace > .bar h2 { margin-right: auto; }
 .workspace > .bar > span, .hint { font-size: 12px; color: var(--muted); }
 .scene, .map {
   position: relative;
@@ -219,6 +220,28 @@ aside { border-left: 1px solid var(--border); overflow: auto; }
 .status strong.fail { background: var(--soft); }
 .status span { color: var(--muted); font: 12px var(--mono); gap: 6px; }
 .status svg { width: 15px; height: 15px; }
+aside .actions { gap: 5px; }
+aside .actions button { padding-inline: 6px; gap: 4px; }
+#comparison {
+  margin: 12px 22px 0;
+  font-size: 13px;
+}
+#baseline { font-size: 13px; padding: 4px 0; gap: 5px; color: var(--accent); }
+#baseline svg { width: 16px; height: 16px; }
+#changes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; color: var(--muted); font-size: 12px; }
+#changes:not(:empty) { margin-top: 6px; }
+#changes strong {
+  display: block;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--soft);
+  font: 600 12px/18px var(--mono);
+  overflow-wrap: anywhere;
+}
+#changes .success { background: var(--positive); }
+#changes .fail { background: color-mix(in srgb, var(--error) 9%, var(--paper)); }
 #summary section { padding: 19px 22px; }
 #summary section + section, .certificate { border-top: 1px solid var(--border); }
 #summary h3 { margin-bottom: 15px; }
@@ -291,6 +314,7 @@ small { display: block; font-size: 11px; color: var(--muted); font-weight: 400; 
   header { padding-inline: 14px; }
   main { grid-template-columns: 280px minmax(0, 1fr) 253px; }
   #summary section, .bar, .status { padding-inline: 15px; }
+  #comparison { margin-inline: 15px; }
   .checks { font-size: 11px; }
   #examples span { display: none; }
 }

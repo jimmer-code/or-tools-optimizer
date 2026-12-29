@@ -65,10 +65,19 @@ export function packingView(root, summary, input, data) {
   selector.disabled = containers.length === 1;
   const info = document.createElement("div");
   summary.append(info);
-  let container, count, timer, drag, hover, selected;
+  let container, contents, count, timer, drag, hover, selected;
   let azimuth = 35, elevation = 29, zoom = 1;
   let faces = [];
-  const viewer = observeCanvas(canvas, paint);
+  const viewer = observeCanvas(canvas, paint, () => ({
+    data,
+    title: `3D packing plan · ${selector.value}`,
+    subtitle: [
+      `${count} / ${container.placements.length} items loaded`,
+      `Planned volume ${container.volume_utilization_pct}%`,
+      `Weight ${container.total_weight} / ${container.max_weight}`,
+    ].join("    ·    "),
+    legend: contents.map(({ sku, items }) => [palette.get(sku), `${sku} × ${items.length}`]),
+  }));
 
   function paint(ctx, width, height, style) {
     if (!container || !width || !height) return;
@@ -299,7 +308,9 @@ export function packingView(root, summary, input, data) {
     pause();
     container = containers[selector.selectedIndex];
     const box = container;
-    const skus = [...palette.keys()].filter(sku => box.placements.some(p => p.sku === sku));
+    contents = [...palette.keys()].map(sku => ({
+      sku, items: box.placements.filter(item => item.sku === sku),
+    })).filter(group => group.items.length);
     info.innerHTML = `<section>
       ${metric("Items packed", `${data.total_items_packed} / ${data.total_items_requested}`)}
       ${metric("Containers", data.total_containers_used)}
@@ -309,14 +320,14 @@ export function packingView(root, summary, input, data) {
       ${meter("Volume", box.volume_utilization_pct + "%", box.volume_utilization_pct, colors[0])}
       ${meter(`Weight · ${box.total_weight} / ${box.max_weight}`, box.weight_utilization_pct + "%", box.weight_utilization_pct, colors[1])}
       </section>
-      <section><h3>Contents <span>${skus.length} SKUs</span></h3>
-      ${skus.map((sku, index) => `<button class="sku" data-index="${index}">
+      <section><h3>Contents <span>${contents.length} SKUs</span></h3>
+      ${contents.map(({ sku, items }, index) => `<button class="sku" data-index="${index}">
         <span class="swatch" style="background:${palette.get(sku)}"></span>${escape(sku)}
-        <b>× ${box.placements.filter(item => item.sku === sku).length}</b></button>`).join("")}
+        <b>× ${items.length}</b></button>`).join("")}
       </section>`;
     for (const button of info.querySelectorAll(".sku")) {
       button.onclick = () => {
-        const items = box.placements.filter(item => item.sku === skus[button.dataset.index]);
+        const { items } = contents[button.dataset.index];
         const item = items[(items.indexOf(selected) + 1) % items.length];
         pause();
         step(box.placements.indexOf(item) + 1);
@@ -328,5 +339,5 @@ export function packingView(root, summary, input, data) {
     step(box.placements.length);
   };
   selector.onchange();
-  return { draw: viewer.draw, destroy() { pause(); viewer.destroy(); } };
+  return { ...viewer, destroy() { pause(); viewer.destroy(); } };
 }

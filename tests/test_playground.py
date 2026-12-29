@@ -13,7 +13,7 @@ def test_playground_html_and_packaged_assets():
     assert 'data-auto-solve="true"' in page.text
     for name in QUICKSTART_EXAMPLES:
         assert f'data-solver="{name}"' in page.text
-    for asset in ("style.css", "app.js", "packing.js", "charts.js", "ui.js", "presets.js"):
+    for asset in ("style.css", "app.js", "packing.js", "charts.js", "ui.js", "presets.js", "plans.js"):
         response = client.get(f"/playground/assets/{asset}")
         assert response.status_code == 200
         assert response.text.strip()

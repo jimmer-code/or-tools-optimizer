@@ -1,8 +1,8 @@
 import { $, colors, escape, icon, meter, metric, observeCanvas, table } from "./ui.js";
+import { clock } from "./plans.js";
 
 const money = value => "$" + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 const sum = (list, key) => list.reduce((total, item) => total + item[key], 0);
-const clock = minutes => [Math.floor(minutes / 60), Math.floor(minutes % 60)].map(n => String(n).padStart(2, "0")).join(":");
 const swatch = index => `<span class="swatch" style="background:${colors[index % colors.length]}"></span>`;
 
 export function orderView(root, summary, input, data) {
@@ -199,5 +199,15 @@ export function routeView(root, summary, input, data) {
       meter(r.vehicle_id, `${r.load_utilization_pct}%`, r.load_utilization_pct, colors[i % colors.length]) +
       `<p class="hint">${r.total_demand} / ${r.capacity} units · ${r.distance_km} km · ${r.visited_stop_count} stops</p>`
     ).join("")}</section>`);
-  return observeCanvas($("canvas"), (ctx, w, h, style) => drawMap(ctx, w, h, style, nodes, routes, data.dropped_stops));
+  const paint = (ctx, w, h, style) => drawMap(ctx, w, h, style, nodes, routes, data.dropped_stops);
+  return observeCanvas($("canvas"), paint, () => ({
+    data,
+    title: `CVRPTW route plan · ${input.depot.id}`,
+    subtitle: [
+      `${data.total_fleet_distance_km} km total`,
+      `${data.total_stops_visited} / ${data.total_stops_requested} stops visited`,
+      `${routes.length} ${routes.length === 1 ? "vehicle" : "vehicles"}`,
+    ].join("    ·    "),
+    legend: routes.map((route, i) => [colors[i % colors.length], `${route.vehicle_id} · ${route.distance_km} km`]),
+  }));
 }
