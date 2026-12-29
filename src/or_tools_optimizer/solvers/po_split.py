@@ -23,6 +23,7 @@ from ..schemas import (
     from_scaled_int,
     to_scaled_int,
 )
+from ..verify_po_split import verify_po_split
 
 MAX_DEMAND_SKUS = 100
 MAX_SUPPLIERS = 50
@@ -389,6 +390,12 @@ def optimize_po_split(request: POSplitRequest | dict[str, Any]) -> POSplitRespon
     start_ns = time.perf_counter_ns()
     req = request if isinstance(request, POSplitRequest) else POSplitRequest.model_validate(request)
 
+    result = _solve(req, start_ns)
+    result.verification = verify_po_split(req, result)
+    return result
+
+
+def _solve(req: POSplitRequest, start_ns: int) -> POSplitResponse:
     demand_map = {d.sku: d.quantity for d in req.demands}
     money_values: list[float] = [req.parcel_shipping_cost]
     if req.customs_parcel_cap_usd is not None:
@@ -780,7 +787,8 @@ def optimize_po_split(request: POSplitRequest | dict[str, Any]) -> POSplitRespon
                         )
                     if o_items:
                         g_val = from_scaled_int(o_val_int, money_scale)
-                        d_dec = Decimal(o_val_int * duty_bps) / Decimal(money_scale * DUTY_BPS_SCALE)
+                        taxable = o_val_int if o_val_int > cap_int else 0
+                        d_dec = Decimal(taxable * duty_bps) / Decimal(money_scale * DUTY_BPS_SCALE)
                         d_val = _round_money(d_dec)
                         sh_val = from_scaled_int(parcel_ship_int, money_scale)
                         sup_parcel_ship_dec += Decimal(str(sh_val))
@@ -789,7 +797,7 @@ def optimize_po_split(request: POSplitRequest | dict[str, Any]) -> POSplitRespon
                             ParcelBreakdown(
                                 parcel_index=p_idx,
                                 goods_value=g_val,
-                                exceeds_cap=True,
+                                exceeds_cap=o_val_int > cap_int,
                                 duty_cost=d_val,
                                 shipping_cost=sh_val,
                                 total_parcel_cost=_round_money(
@@ -829,7 +837,8 @@ def optimize_po_split(request: POSplitRequest | dict[str, Any]) -> POSplitRespon
                         for ln in sorted(over_lines, key=lambda x: x["sku"])
                     ]
                     g_val = from_scaled_int(o_val_int, money_scale)
-                    d_dec = Decimal(o_val_int * duty_bps) / Decimal(money_scale * DUTY_BPS_SCALE)
+                    taxable = o_val_int if o_val_int > cap_int else 0
+                    d_dec = Decimal(taxable * duty_bps) / Decimal(money_scale * DUTY_BPS_SCALE)
                     d_val = _round_money(d_dec)
                     sh_val = from_scaled_int(parcel_ship_int, money_scale)
                     sup_parcel_ship_dec += Decimal(str(sh_val))
@@ -838,7 +847,7 @@ def optimize_po_split(request: POSplitRequest | dict[str, Any]) -> POSplitRespon
                         ParcelBreakdown(
                             parcel_index=len(parcels),
                             goods_value=g_val,
-                            exceeds_cap=True,
+                            exceeds_cap=o_val_int > cap_int,
                             duty_cost=d_val,
                             shipping_cost=sh_val,
                             total_parcel_cost=_round_money(

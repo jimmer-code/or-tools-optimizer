@@ -22,6 +22,7 @@ from ..schemas import (
     ensure_finite,
     to_scaled_int,
 )
+from ..verify_vrp import verify_vrp
 
 MAX_STOPS = 100
 MAX_VEHICLES = 30
@@ -231,6 +232,12 @@ def optimize_vrp(request: VRPRequest | dict[str, Any]) -> VRPResponse:
     start_ns = time.perf_counter_ns()
     req = request if isinstance(request, VRPRequest) else VRPRequest.model_validate(request)
 
+    result = _solve(req, start_ns)
+    result.verification = verify_vrp(req, result)
+    return result
+
+
+def _solve(req: VRPRequest, start_ns: int) -> VRPResponse:
     nodes: list[tuple[float, float]] = [(req.depot.lat, req.depot.lon)] + [
         (s.lat, s.lon) for s in req.stops
     ]

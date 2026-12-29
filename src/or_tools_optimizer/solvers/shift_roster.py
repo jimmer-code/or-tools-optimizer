@@ -23,6 +23,7 @@ from ..schemas import (
     from_scaled_int,
     to_scaled_int,
 )
+from ..verify_shift_roster import verify_shift_roster
 
 MAX_EMPLOYEES = 100
 MAX_SHIFTS = 120
@@ -210,6 +211,12 @@ def optimize_shift_roster(request: ShiftRosterRequest | dict[str, Any]) -> Shift
         else ShiftRosterRequest.model_validate(request)
     )
 
+    result = _solve(req, start_ns)
+    result.verification = verify_shift_roster(req, result)
+    return result
+
+
+def _solve(req: ShiftRosterRequest, start_ns: int) -> ShiftRosterResponse:
     shifts = _normalize_shift_intervals(req.shifts)
     employees = sorted(req.employees, key=lambda e: e.id)
     min_rest_min = int(Decimal(str(req.min_rest_hours)) * 60)

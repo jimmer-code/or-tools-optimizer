@@ -94,8 +94,19 @@ Apify Store automatically applies plan-level discounts (**Bronze -10%**, **Silve
 
 ## Solver Capabilities & Limits
 
+### Interactive playground
+
+Run `uv run uvicorn or_tools_optimizer.app:app` and open [the local playground](http://127.0.0.1:8000/playground). The page calls the four REST endpoints directly. Local scenarios run on selection. In Standby, **Run solver** initiates one billable solve. The editor, charts and 3D canvas use packaged browser assets with no build step or CDN.
+
+Drag the carton or use the arrow keys to rotate it. Select an item to inspect its coordinates, or use the loading slider to step through placements in ascending Z, Y and X order. The vehicle map connects the supplied coordinates in visit order. Travel times use the matrix or road factor from the request.
+
+Every solver returns a `verification` object with `passed`, named boolean `checks` and `violations`. Independent checks replay the reported solution against the request. They certify feasibility only. Partial packing and other non-feasible statuses always have `passed: false`. A feasible VRP can include explicitly accounted-for dropped stops. A parcel above the customs threshold can pass when its duty is correct.
+
+Run `uv sync --extra dev` and `uv run pytest` for the solver and service tests. With the local server running, use `uv run --with playwright playwright install chromium` and `uv run --with playwright python tests/playground_e2e.py` to reproduce the [desktop and mobile screenshots](docs/screenshots/playground-v1/).
+
 ### 1. 3D Bin / Carton Packing (`optimize_bin_packing_3d`)
 - Exact non-overlapping 3D placement via `Decimal`-backed integer scaling (zero floating-point overlap bugs), optional 6-axis rotations (`allow_rotation`), and `max_weight` capacity.
+- Optional item flags default to `false`. `upright_only` permits only a length/width swap when rotation is enabled. `fragile` keeps the full column above the item clear. `require_support` requires the whole footprint to rest on the floor or on coplanar tops in the same container, including multiple supporting items. Set `require_support` at the request level to enforce this for every item. Support requires exact integer scaling, so reduce decimal precision if validation rejects the dimensions.
 - Minimizes total container cost (tie-breaking by container count and total volume); returns `unpacked_items` diagnostics when infeasible.
 - **Limits:** `<= 20` container types, `<= 30` total container instances, `<= 100` SKUs, `<= 80` expanded units, `containers × items <= 1,600`.
 
@@ -156,6 +167,7 @@ Apify Store automatically applies plan-level discounts (**Bronze -10%**, **Silve
 ```
 
 **Standby HTTP Routes:**
+- `GET /playground` — Interactive solver workbench with editable JSON and copyable MCP and cURL examples
 - `POST /mcp` — JSON-RPC 2.0 (`initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`)
 - `POST /v1/solve/<bin-packing-3d|po-split|shift-roster|vrp>` — Direct REST JSON solver endpoints
 - `GET /healthz` & `GET /llms.txt` — Liveness probe and agent discovery spec

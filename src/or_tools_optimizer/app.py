@@ -5,12 +5,14 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 import anyio
 import ortools
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
 from . import __version__
@@ -280,6 +282,15 @@ def create_app(charge_fn: ChargeFn | None = None) -> FastAPI:
         redoc_url=None,
     )
 
+    assets = Path(__file__).with_name("playground")
+    app.mount("/playground/assets", StaticFiles(directory=assets), name="playground-assets")
+
+    @app.get("/playground", response_class=HTMLResponse)
+    def playground() -> str:
+        # Browsing presets must never initiate a paid Standby solve.
+        page = (assets / "index.html").read_text(encoding="utf-8")
+        return page.replace("__AUTO_SOLVE__", "true" if charge_fn is None else "false")
+
     @app.get("/")
     async def root(request: Request) -> JSONResponse:
         is_probe = request.headers.get("x-apify-container-server-readiness-probe") is not None
@@ -298,6 +309,7 @@ def create_app(charge_fn: ChargeFn | None = None) -> FastAPI:
                 "solvers": SUPPORTED_SOLVERS,
                 "endpoints": {
                     "overview": "GET /",
+                    "playground": "GET /playground",
                     "healthz": "GET /healthz",
                     "llms_txt": "GET /llms.txt",
                     "mcp": "POST /mcp",
@@ -337,7 +349,7 @@ def create_app(charge_fn: ChargeFn | None = None) -> FastAPI:
             except ValidationError as exc:
                 return JSONResponse(
                     status_code=422,
-                    content={"error": "validation_error", "details": exc.errors()},
+                    content={"error": "validation_error", "details": json.loads(exc.json())},
                 )
 
             outcome = await active_charge(spec.event_name)

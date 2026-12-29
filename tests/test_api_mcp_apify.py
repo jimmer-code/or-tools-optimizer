@@ -85,6 +85,7 @@ def test_rest_endpoints_and_ppe_edge_cases() -> None:
         assert r.status_code == 200, f"{path} failed: {r.text}"
         body = r.json()
         assert body["status"] in ("OPTIMAL", "FEASIBLE")
+        assert body["verification"]["passed"] is True
         assert charged_events[-1] == ev
 
     # Invalid input must NOT charge
@@ -172,6 +173,8 @@ def test_mcp_streamable_http_protocol() -> None:
         res = r_call.json()["result"]
         assert res["isError"] is False
         assert res["structuredContent"]["status"] in ("OPTIMAL", "FEASIBLE")
+        assert res["structuredContent"]["verification"]["passed"] is True
+        assert json.loads(res["content"][1]["text"]) == res["structuredContent"]
         assert len(res["content"]) == 2
 
     assert charged == ["solve-bin-packing-3d", "solve-po-split", "solve-shift-roster", "solve-vrp"]
@@ -262,6 +265,7 @@ def test_apify_batch_mode_and_standby_detection(monkeypatch: Any) -> None:
     assert not failed
     assert len(pushed) == 1
     assert pushed[0]["status"] == "OPTIMAL"
+    assert pushed[0]["verification"]["passed"] is True
     assert pushed[0]["operation"] == "optimize_bin_packing_3d"
     assert pushed[0]["chargedCount"] == 0
 

@@ -24,6 +24,7 @@ from ..schemas import (
     from_scaled_int,
     to_scaled_int,
 )
+from ..verify_packing import verify_bin_packing_3d
 
 MAX_CONTAINER_TYPES = 20
 MAX_CONTAINER_INSTANCES = 30
@@ -56,6 +57,9 @@ class ItemSpec(StrictModel):
     weight: float = Field(..., ge=0)
     quantity: int = Field(default=1, ge=1, le=MAX_TOTAL_ITEMS)
     allow_rotation: bool = True
+    upright_only: bool = False
+    fragile: bool = False
+    require_support: bool = False
 
     @model_validator(mode="after")
     def validate_finite(self) -> ItemSpec:
@@ -65,6 +69,7 @@ class ItemSpec(StrictModel):
 
 
 class BinPacking3DRequest(StrictModel):
+    require_support: bool = False
     containers: list[ContainerSpec] = Field(..., min_length=1, max_length=MAX_CONTAINER_TYPES)
     items: list[ItemSpec] = Field(..., min_length=1, max_length=MAX_ITEM_SKUS)
     time_limit_seconds: float = Field(
@@ -72,6 +77,18 @@ class BinPacking3DRequest(StrictModel):
         ge=MIN_TIME_LIMIT_SECONDS,
         le=MAX_TIME_LIMIT_SECONDS,
     )
+
+    def dimension_scale(self) -> tuple[int, bool]:
+        dimensions = [
+            value for spec in [*self.containers, *self.items]
+            for value in (spec.length, spec.width, spec.height)
+        ]
+        if self.require_support or any(item.require_support for item in self.items):
+            # The sum of all pairwise contact area domains must fit in int64.
+            count = sum(item.quantity for item in self.items)
+            limit = math.isqrt(2**61 // (count * count))
+            return choose_exact_scale(dimensions, max_scaled_value=limit)
+        return choose_exact_scale(dimensions, max_scaled_value=10_000_000)
 
     @model_validator(mode="after")
     def validate_caps(self) -> BinPacking3DRequest:
@@ -100,6 +117,10 @@ class BinPacking3DRequest(StrictModel):
                 f"{total_containers * total_items}) exceeds cap ({MAX_ASSIGNMENT_PAIRS}). "
                 "Reduce max_count or quantity."
             )
+        if self.require_support or any(item.require_support for item in self.items):
+            _, exact = self.dimension_scale()
+            if not exact:
+                raise ValueError("Support requires exact dimensions. Reduce the number of decimal places.")
         return self
 
 
@@ -146,10 +167,13 @@ class BinPacking3DResponse(SolverBaseResponse):
 
 
 def _unique_orientations(
-    dims: tuple[int, int, int], allow_rotation: bool
+    dims: tuple[int, int, int], allow_rotation: bool, upright_only: bool = False
 ) -> list[tuple[int, int, int]]:
     if not allow_rotation:
         return [dims]
+    if upright_only:
+        length, width, height = dims
+        return [dims] if length == width else [dims, (width, length, height)]
     seen: set[tuple[int, int, int]] = set()
     result: list[tuple[int, int, int]] = []
     for perm in itertools.permutations(dims):
@@ -227,7 +251,7 @@ def _extract_packing(
         bin_vol = b["L"] * b["W"] * b["H"]
         vol_pct = round((item_vol_sum / bin_vol) * 100.0, 2) if bin_vol > 0 else 0.0
         max_w_raw = b["max_weight_raw"]
-        total_w_raw = round(sum(p.weight for p in placements), 6)
+        total_w_raw = round(float(sum(Decimal(str(p.weight)) for p in placements)), 6)
         weight_pct = round((total_w_raw / max_w_raw) * 100.0, 2) if max_w_raw > 0 else 0.0
 
         used_bin_vol_sum += bin_vol
@@ -416,6 +440,17 @@ def _build_and_solve(
         total_item_w = sum(it["weight_int"] for it in items)
         model.Add(sum(b["max_weight_int"] * used[b_idx] for b_idx, b in enumerate(bins)) >= total_item_w)
 
+    # Zero denotes an unpacked item. Positive indices identify individual bins.
+    bin_of = [
+        sum((b + 1) * assign[i, b] for b in range(num_bins) if (i, b) in assign)
+        for i in range(num_items)
+    ]
+    bases: list[list[int]] = [[] for _ in items]
+    min_height = {
+        (i, b): min(items[i]["orientations"][o][2] for o in orientations)
+        for (i, b), orientations in allowed_orients.items()
+    }
+
     # Pairwise 3D non-overlap constraints
     for i in range(num_items):
         for j in range(i + 1, num_items):
@@ -426,23 +461,69 @@ def _build_and_solve(
             s1 = model.NewBoolVar(f"sep_{i}_{j}_1")
             s2 = model.NewBoolVar(f"sep_{i}_{j}_2")
             s3 = model.NewBoolVar(f"sep_{i}_{j}_3")
-            s4 = model.NewBoolVar(f"sep_{i}_{j}_4")
-            s5 = model.NewBoolVar(f"sep_{i}_{j}_5")
             model.Add(x_vars[i] + dx_exprs[i] <= x_vars[j]).OnlyEnforceIf(s0)
             model.Add(x_vars[j] + dx_exprs[j] <= x_vars[i]).OnlyEnforceIf(s1)
             model.Add(y_vars[i] + dy_exprs[i] <= y_vars[j]).OnlyEnforceIf(s2)
             model.Add(y_vars[j] + dy_exprs[j] <= y_vars[i]).OnlyEnforceIf(s3)
-            model.Add(z_vars[i] + dz_exprs[i] <= z_vars[j]).OnlyEnforceIf(s4)
-            model.Add(z_vars[j] + dz_exprs[j] <= z_vars[i]).OnlyEnforceIf(s5)
+            # A fragile item's entire vertical column must stay clear, even
+            # when support is optional and the other item could float.
+            separation = [s0, s1, s2, s3]
+            if any(min_height[i, b] + min_height[j, b] <= bins[b]["H"] for b in shared_bins):
+                for lower, upper in ((i, j), (j, i)):
+                    if items[lower]["fragile"]:
+                        continue
+                    below = model.NewBoolVar(f"below_{lower}_{upper}")
+                    model.Add(z_vars[lower] + dz_exprs[lower] <= z_vars[upper]).OnlyEnforceIf(below)
+                    separation.append(below)
+                    if items[upper]["support"]:
+                        bases[upper].append(lower)
             for b in shared_bins:
-                model.AddBoolOr([s0, s1, s2, s3, s4, s5, assign[(i, b)].Not(), assign[(j, b)].Not()])
+                model.AddBoolOr([*separation, assign[i, b].Not(), assign[j, b].Not()])
+
+    for i, item in enumerate(items):
+        if not item["support"]:
+            continue
+        if not bases[i]:
+            model.Add(z_vars[i] == 0)
+            continue
+        elevated = model.NewBoolVar(f"elevated_{i}")
+        model.Add(z_vars[i] == 0).OnlyEnforceIf(elevated.Not())
+        model.Add(z_vars[i] > 0).OnlyEnforceIf(elevated)
+        model.Add(placed_vars[i] == 1).OnlyEnforceIf(elevated)
+        areas = []
+        for j in bases[i]:
+            contact = model.NewBoolVar(f"contact_{i}_{j}")
+            model.AddImplication(contact, elevated)
+            model.Add(bin_of[i] == bin_of[j]).OnlyEnforceIf(contact)
+            model.Add(z_vars[j] + dz_exprs[j] == z_vars[i]).OnlyEnforceIf(contact)
+
+            # Each span is bounded by the intersection of two intervals.
+            # Coplanar bases have disjoint interiors by non-overlap, so the
+            # sum can reach the footprint iff every point is covered.
+            spans = []
+            for axis, starts, sizes, limit in (
+                ("x", x_vars, dx_exprs, max_L), ("y", y_vars, dy_exprs, max_W)
+            ):
+                span = model.NewIntVar(0, limit, f"span_{axis}_{i}_{j}")
+                model.Add(span == 0).OnlyEnforceIf(contact.Not())
+                model.Add(span > 0).OnlyEnforceIf(contact)
+                model.Add(span <= sizes[i])
+                model.Add(span <= sizes[j])
+                model.Add(span <= starts[i] + sizes[i] - starts[j]).OnlyEnforceIf(contact)
+                model.Add(span <= starts[j] + sizes[j] - starts[i]).OnlyEnforceIf(contact)
+                spans.append(span)
+            area = model.NewIntVar(0, max_L * max_W, f"area_{i}_{j}")
+            model.AddMultiplicationEquality(area, spans)
+            areas.append(area)
+
+        footprints = [dx * dy for dx, dy, _ in item["orientations"]]
+        footprint = footprints[0]
+        if len(footprints) > 1 and (i, 0) in rot_vars:
+            footprint = sum(area * rot_vars[i, o] for o, area in enumerate(footprints))
+        model.Add(sum(areas) == footprint).OnlyEnforceIf(elevated)
 
     # Symmetry breaking across identical items (sound only when require_all=True)
     if require_all:
-        bin_of: list[cp_model.LinearExpr] = [
-            sum(b * assign[(i, b)] for b in range(num_bins) if (i, b) in assign)
-            for i in range(num_items)
-        ]
         for i in range(num_items - 1):
             if items[i]["sig"] == items[i + 1]["sig"]:
                 model.Add(bin_of[i] <= bin_of[i + 1])
@@ -512,16 +593,13 @@ def optimize_bin_packing_3d(request: BinPacking3DRequest | dict[str, Any]) -> Bi
         else BinPacking3DRequest.model_validate(request)
     )
 
-    all_dims = [
-        v
-        for c in req.containers
-        for v in (c.length, c.width, c.height)
-    ] + [
-        v
-        for it in req.items
-        for v in (it.length, it.width, it.height)
-    ]
-    dim_scale, dims_exact = choose_exact_scale(all_dims, min_scale=1, max_scaled_value=10_000_000)
+    result = _solve(req, start_ns)
+    result.verification = verify_bin_packing_3d(req, result)
+    return result
+
+
+def _solve(req: BinPacking3DRequest, start_ns: int) -> BinPacking3DResponse:
+    dim_scale, dims_exact = req.dimension_scale()
     dim_item_mode = "exact" if dims_exact else "ceil"
     dim_bin_mode = "exact" if dims_exact else "floor"
 
@@ -574,8 +652,10 @@ def optimize_bin_packing_3d(request: BinPacking3DRequest | dict[str, Any]) -> Bi
         w_int = to_scaled_int(it.width, dim_scale, dim_item_mode)
         h_int = to_scaled_int(it.height, dim_scale, dim_item_mode)
         wt_int = to_scaled_int(it.weight, weight_scale, w_item_mode)
-        orients = _unique_orientations((l_int, w_int, h_int), it.allow_rotation)
-        sig = (it.sku, l_int, w_int, h_int, wt_int, it.allow_rotation)
+        orients = _unique_orientations((l_int, w_int, h_int), it.allow_rotation, it.upright_only)
+        support = req.require_support or it.require_support
+        sig = (it.sku, l_int, w_int, h_int, wt_int, it.allow_rotation,
+               it.upright_only, it.fragile, support)
         for _ in range(it.quantity):
             items.append(
                 {
@@ -588,6 +668,8 @@ def optimize_bin_packing_3d(request: BinPacking3DRequest | dict[str, Any]) -> Bi
                     "weight_raw": it.weight,
                     "orientations": orients,
                     "sig": sig,
+                    "fragile": it.fragile,
+                    "support": support,
                     "infeasible_reason": None,
                 }
             )

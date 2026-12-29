@@ -22,11 +22,20 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class Verification(StrictModel):
+    """Post-solve feasibility checks against the original request."""
+
+    passed: bool = False
+    checks: dict[str, bool] = Field(default_factory=dict)
+    violations: list[str] = Field(default_factory=list)
+
+
 class SolverBaseResponse(StrictModel):
     status: SolveStatus
     solve_time_ms: float = Field(..., ge=0)
     objective_value: float | None = None
     message: str | None = None
+    verification: Verification = Field(default_factory=Verification)
 
 
 def elapsed_ms(start_ns: int) -> float:

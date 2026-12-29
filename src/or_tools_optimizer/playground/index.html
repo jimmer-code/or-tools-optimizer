@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-auto-solve="__AUTO_SOLVE__">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light dark">
+  <title>Solver Playground · OR-Tools Optimizer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/playground/assets/style.css">
+  <script type="module" src="/playground/assets/app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="#4576fa" d="M16 0 30 8 16 16 2 8Z"/>
+        <path fill="#2351cf" d="M1 10 15 18V32L1 24Z"/>
+        <path fill="#729cff" d="M31 10 17 18V32L31 24Z"/>
+        <path fill="var(--paper)" d="m7 13 2 1v5l6 3.5v2.4L7 20Z"/>
+      </svg>
+      OR-Tools <span>Optimizer</span>
+    </h1>
+    <nav aria-label="Solvers">
+      <button data-solver="bin_packing_3d"><i data-icon="box"></i>3D Packing</button>
+      <button data-solver="po_split"><i data-icon="split"></i>PO Split</button>
+      <button data-solver="shift_roster"><i data-icon="calendar"></i>Shift Roster</button>
+      <button data-solver="vrp"><i data-icon="route"></i><span>Vehicle Routing</span><span class="small">Routing</span></button>
+    </nav>
+    <div class="actions">
+      <button id="examples" class="outlined" aria-label="API examples"><i data-icon="code"></i><span>API examples</span></button>
+      <button id="theme" aria-label="Dark mode" aria-pressed="false"><i data-icon="moon"></i></button>
+    </div>
+  </header>
+  <main>
+    <section class="config">
+      <div class="bar">
+        <h2><i data-icon="tune"></i>Solver input</h2>
+        <button id="reset" title="Restore preset" aria-label="Restore preset"><i data-icon="undo"></i></button>
+        <button id="edit" class="small outlined" aria-controls="inputs" aria-expanded="false">Edit JSON</button>
+      </div>
+      <div id="inputs">
+        <div class="preset">
+          <label for="preset">Scenario</label>
+          <select id="preset"></select>
+        </div>
+        <div class="bar minor">
+          <label for="request">Request JSON</label>
+          <button id="format"><i data-icon="braces"></i>Format</button>
+        </div>
+        <div class="editor">
+          <pre id="highlight" aria-hidden="true"></pre>
+          <textarea id="request" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        </div>
+      </div>
+      <div class="run-bar">
+        <div role="alert" id="error" hidden></div>
+        <button id="solve"><i data-icon="play"></i><span>Run solver</span><kbd></kbd></button>
+      </div>
+    </section>
+    <section class="workspace" aria-label="Visualization"></section>
+    <aside aria-label="Solution">
+      <div class="bar">
+        <h2><i data-icon="chart"></i>Solution</h2>
+        <button class="outlined" id="raw" disabled><i data-icon="braces"></i>JSON</button>
+      </div>
+      <div class="status" role="status"></div>
+      <div id="summary"></div>
+    </aside>
+  </main>
+  <dialog aria-labelledby="dialog-title">
+    <div class="bar"><h2 id="dialog-title"></h2><button id="close" aria-label="Close"><i data-icon="close"></i></button></div>
+    <div class="bar minor">
+      <div id="formats"><button aria-pressed="true">cURL</button><button aria-pressed="false">MCP Tool</button></div>
+      <button class="outlined" id="copy"><i data-icon="copy"></i><span role="status">Copy</span></button>
+    </div>
+    <pre id="snippet" tabindex="0"></pre>
+  </dialog>
+</body>
+</html>
